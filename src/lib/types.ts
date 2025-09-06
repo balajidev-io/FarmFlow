@@ -1,4 +1,5 @@
 export type Transaction = Yield | Income | Expense;
+export type FirestoreTransaction = FirestoreYield | FirestoreIncome | FirestoreExpense;
 
 export type TransactionType = 'yield' | 'income' | 'expense';
 
@@ -34,3 +35,9 @@ export interface Expense extends BaseTransaction {
   labourCount?: number;
   amount: number;
 }
+
+// Types for Firestore (omitting 'id' as it's the document ID)
+type OmitId<T> = Omit<T, 'id'>;
+export type FirestoreYield = OmitId<Yield>;
+export type FirestoreIncome = OmitId<Income>;
+export type FirestoreExpense = OmitId<Expense>;

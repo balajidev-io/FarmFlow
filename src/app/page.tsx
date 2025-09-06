@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { DateRange } from "react-day-picker";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,17 +18,12 @@ import {
 import {
   Banknote,
   CalendarIcon,
-  ChevronDown,
-  DollarSign,
   Leaf,
   PlusCircle,
-  Receipt,
-  Tractor,
   TrendingDown,
   TrendingUp,
   Users,
-  Wallet,
-  Wheat,
+  Tractor,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -50,7 +45,6 @@ import {
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -71,12 +65,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 
 import { cn } from "@/lib/utils";
-import type { Transaction, Yield, Income, Expense } from "@/lib/types";
-import { initialTransactions } from "@/lib/data";
+import type { Transaction, Yield, Income, Expense, FirestoreTransaction } from "@/lib/types";
 import { DateRangePicker } from "@/components/date-range-picker";
 import OverviewChart, { type ChartView } from "@/components/overview-chart";
 import RecentTransactions from "@/components/recent-transactions";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { addTransaction, getTransactions } from "@/services/transactions";
+import { useRouter } from "next/navigation";
+
 
 // Schemas
 const yieldSchema = z.object({
@@ -113,8 +109,9 @@ const expenseSchema = z.object({
     .optional(),
 });
 
+
 export default function FarmFlowPage() {
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [serverTransactions, setServerTransactions] = React.useState<Transaction[]>([]);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: endOfMonth(new Date()),
@@ -122,9 +119,40 @@ export default function FarmFlowPage() {
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [chartView, setChartView] = useState<ChartView>("P/L");
   const { toast } = useToast();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  React.useEffect(() => {
+    getTransactions().then(setServerTransactions);
+  }, []);
+
+  const handleAddTransaction = async (
+    transaction: Omit<Yield, "id" | "type"> | Omit<Income, "id" | "type"> | Omit<Expense, "id" | "type">,
+    type: 'yield' | 'income' | 'expense'
+  ) => {
+    startTransition(async () => {
+      const newTransaction = {
+        ...transaction,
+        type,
+      } as FirestoreTransaction;
+      
+      await addTransaction(newTransaction);
+      
+      const updatedTransactions = await getTransactions();
+      setServerTransactions(updatedTransactions);
+
+      toast({
+        title: "Success!",
+        description: `${type.charAt(0).toUpperCase() + type.slice(1)} recorded successfully.`,
+        className: 'bg-primary text-primary-foreground'
+      });
+      setDialogOpen(false);
+      router.refresh();
+    });
+  };
 
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((t) => {
+    return serverTransactions.filter((t) => {
       if (!dateRange?.from || !dateRange?.to) return true;
       const transactionDate = new Date(t.date);
       return (
@@ -132,7 +160,7 @@ export default function FarmFlowPage() {
         isBefore(transactionDate, addDays(dateRange.to, 1))
       );
     });
-  }, [transactions, dateRange]);
+  }, [serverTransactions, dateRange]);
 
   const { totalYield, totalIncome, totalExpenses, profitLoss } =
     useMemo(() => {
@@ -157,28 +185,11 @@ export default function FarmFlowPage() {
       };
     }, [filteredTransactions]);
     
-  const addTransaction = (
-    transaction: Omit<Yield, "id" | "type"> | Omit<Income, "id" | "type"> | Omit<Expense, "id" | "type">,
-    type: 'yield' | 'income' | 'expense'
-  ) => {
-    const newTransaction = {
-      ...transaction,
-      id: crypto.randomUUID(),
-      type,
-    } as Transaction;
-
-    setTransactions((prev) => [newTransaction, ...prev]);
-    toast({
-      title: "Success!",
-      description: `${type.charAt(0).toUpperCase() + type.slice(1)} recorded successfully.`,
-      className: 'bg-primary text-primary-foreground'
-    });
-    setDialogOpen(false);
-  };
-  
   const currencyFormatter = new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   });
 
   return (
@@ -198,7 +209,7 @@ export default function FarmFlowPage() {
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[480px]">
-                <DataEntryForms onSubmit={addTransaction} />
+                <DataEntryForms onSubmit={handleAddTransaction} isPending={isPending} />
               </DialogContent>
             </Dialog>
           </div>
@@ -214,7 +225,7 @@ export default function FarmFlowPage() {
             </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
-          <SummaryCard icon={Wheat} title="Total Yield" value={`${totalYield.toFixed(2)} kg`} description="Dry quantity harvested" />
+          <SummaryCard icon={Leaf} title="Total Yield" value={`${totalYield.toFixed(2)} kg`} description="Dry quantity harvested" />
           <SummaryCard icon={TrendingUp} title="Total Income" value={currencyFormatter.format(totalIncome)} description="From all product sales" />
           <SummaryCard icon={TrendingDown} title="Total Expenses" value={currencyFormatter.format(totalExpenses)} description="Purchases, labor, and other costs" />
           <SummaryCard
@@ -267,7 +278,7 @@ const SummaryCard = ({ icon: Icon, title, value, description, isProfit }: { icon
   </Card>
 )
 
-const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
+const DataEntryForms = ({ onSubmit, isPending }: { onSubmit: Function, isPending?: boolean }) => {
   const yieldForm = useForm<z.infer<typeof yieldSchema>>({
     resolver: zodResolver(yieldSchema),
     defaultValues: { crop: 'Cardamom', quantity: 0, notes: "", date: new Date() }
@@ -322,7 +333,7 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
               <FormInputField control={yieldForm.control} name="quantity" label="Dry Quantity (kg)" type="number" placeholder="e.g., 12.5" />
               <FormTextareaField control={yieldForm.control} name="notes" label="Notes" placeholder="Optional notes about the harvest" />
             </EntryFormFields>
-            <Button type="submit" className="w-full">Add Yield</Button>
+            <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Adding..." : "Add Yield"}</Button>
           </form>
         </Form>
       </TabsContent>
@@ -336,7 +347,7 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
               <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<span className="text-muted-foreground">₹</span>} />
               <FormTextareaField control={incomeForm.control} name="notes" label="Notes" placeholder="Optional notes about the sale" />
             </EntryFormFields>
-            <Button type="submit" className="w-full">Add Income</Button>
+            <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Adding..." : "Add Income"}</Button>
           </form>
         </Form>
       </TabsContent>
@@ -360,7 +371,7 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
               <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
               <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
             </EntryFormFields>
-            <Button type="submit" className="w-full">Add Expense</Button>
+            <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Adding..." : "Add Expense"}</Button>
           </form>
         </Form>
       </TabsContent>
@@ -463,7 +474,7 @@ const FormDateField = ({ control, name, label }: any) => (
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
-                        disabled={(date) =>
+                        disabled={(date: Date) =>
                             date > new Date() || date < new Date("1900-01-01")
                         }
                         initialFocus
