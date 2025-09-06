@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { format } from "date-fns"
 import {
   Table,
@@ -26,7 +27,8 @@ import {
   Wallet,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { Transaction, Expense } from "@/lib/types"
+import type { Transaction, Expense, TransactionType } from "@/lib/types"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -71,21 +73,48 @@ const getTransactionDetails = (transaction: Transaction) => {
   }
 };
 
+type FilterType = "all" | TransactionType;
+
 export default function RecentTransactions({ data }: { data: Transaction[] }) {
-  const sortedData = [...data].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const [filter, setFilter] = React.useState<FilterType>("all");
+
+  const filteredData = React.useMemo(() => {
+    const sorted = [...data].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    if (filter === 'all') {
+      return sorted;
+    }
+    return sorted.filter(transaction => transaction.type === filter);
+  }, [data, filter]);
   
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recent Transactions</CardTitle>
-        <CardDescription>
-          A log of your most recent activities.
-        </CardDescription>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+            <div>
+                <CardTitle>Recent Transactions</CardTitle>
+                <CardDescription>
+                A log of your most recent activities.
+                </CardDescription>
+            </div>
+            <ToggleGroup 
+                type="single" 
+                defaultValue="all"
+                value={filter}
+                onValueChange={(value: FilterType) => value && setFilter(value)} 
+                size="sm"
+                className="w-full sm:w-auto"
+            >
+                <ToggleGroupItem value="all" className="w-full">All</ToggleGroupItem>
+                <ToggleGroupItem value="income" className="w-full">Income</ToggleGroupItem>
+                <ToggleGroupItem value="expense" className="w-full">Expense</ToggleGroupItem>
+                <ToggleGroupItem value="yield" className="w-full">Yield</ToggleGroupItem>
+            </ToggleGroup>
+        </div>
       </CardHeader>
       <CardContent>
-        {sortedData.length > 0 ? (
+        {filteredData.length > 0 ? (
           <div className="space-y-4 max-h-[400px] overflow-y-auto">
-            {sortedData.slice(0, 10).map((transaction) => {
+            {filteredData.slice(0, 10).map((transaction) => {
               const { icon: Icon, title, value, valueClass } = getTransactionDetails(transaction);
               return (
                 <div key={transaction.id} className="flex items-center gap-4">
@@ -103,7 +132,7 @@ export default function RecentTransactions({ data }: { data: Transaction[] }) {
           </div>
         ) : (
           <div className="text-center text-muted-foreground py-8">
-            <p>No transactions for this period.</p>
+            <p>No transactions for this period or filter.</p>
           </div>
         )}
       </CardContent>
