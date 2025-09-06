@@ -28,9 +28,9 @@ import {
 import { cn } from "@/lib/utils"
 import type { Transaction, Expense } from "@/lib/types"
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'INR',
 });
 
 const getTransactionDetails = (transaction: Transaction) => {

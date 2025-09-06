@@ -5,9 +5,9 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { format, eachDayOfInterval, startOfDay } from "date-fns"
 import type { Transaction } from "@/lib/types"
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
-  currency: 'USD',
+  currency: 'INR',
   minimumFractionDigits: 0,
 });
 
@@ -74,7 +74,7 @@ export default function OverviewChart({ data }: { data: Transaction[] }) {
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value / 1000}k`}
+          tickFormatter={(value) => `₹${Number(value) / 1000}k`}
         />
         <Tooltip
             contentStyle={{

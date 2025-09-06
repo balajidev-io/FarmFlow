@@ -94,8 +94,8 @@ const incomeSchema = z.object({
 const expenseSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   category: z.enum(["Purchases", "Labour", "Other Costs"]),
-  amount: z.coerce.number().min(1, "Amount must be positive."),
   notes: z.string().optional(),
+  amount: z.coerce.number().min(1, "Amount must be positive."),
   purchaseItem: z.enum(["Fertilizer", "Pesticides", "Other"]).optional(),
   labourTask: z
     .enum([
@@ -171,9 +171,9 @@ export default function FarmFlowPage() {
     setDialogOpen(false);
   };
   
-  const currencyFormatter = new Intl.NumberFormat('en-US', {
+  const currencyFormatter = new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
   });
 
   return (
@@ -316,7 +316,7 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
               <FormDateField control={incomeForm.control} name="date" label="Date of Sale" />
               <FormSelectField control={incomeForm.control} name="product" label="Product Sold" options={['Cardamom', 'Other']} placeholder="Select a product" />
               <FormInputField control={incomeForm.control} name="quantity" label="Quantity Sold (kg)" type="number" placeholder="e.g., 10" />
-              <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+              <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<span className="text-muted-foreground">₹</span>} />
               <FormTextareaField control={incomeForm.control} name="notes" label="Notes" placeholder="Optional notes about the sale" />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Income</Button>
@@ -337,7 +337,7 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
                 <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
               )}
               
-              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
               <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Expense</Button>
@@ -419,11 +419,37 @@ const FormDateField = ({ control, name, label }: any) => (
         render={({ field }) => (
             <FormItem className="flex flex-col">
                 <FormLabel>{label}</FormLabel>
-                <DateRangePicker
-                  date={field.value ? { from: field.value, to: field.value } : undefined}
-                  setDate={(range) => field.onChange(range?.from)}
-                  singleDate={true}
-                />
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <FormControl>
+                        <Button
+                            variant={"outline"}
+                            className={cn(
+                            "w-full pl-3 text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                            )}
+                        >
+                            {field.value ? (
+                            format(field.value, "PPP")
+                            ) : (
+                            <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                        </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) =>
+                            date > new Date() || date < new Date("1900-01-01")
+                        }
+                        initialFocus
+                        />
+                    </PopoverContent>
+                </Popover>
                 <FormMessage />
             </FormItem>
         )}
