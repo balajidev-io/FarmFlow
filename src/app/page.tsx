@@ -1,3 +1,431 @@
-export default function Home() {
-  return <></>;
+"use client";
+
+import * as React from "react";
+import { useMemo, useState } from "react";
+import { DateRange } from "react-day-picker";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  addDays,
+  format,
+  isAfter,
+  isBefore,
+  startOfMonth,
+  endOfMonth,
+} from "date-fns";
+
+import {
+  Banknote,
+  CalendarIcon,
+  ChevronDown,
+  DollarSign,
+  Leaf,
+  PlusCircle,
+  Receipt,
+  Tractor,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  Wallet,
+  Wheat,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+
+import { cn } from "@/lib/utils";
+import type { Transaction, Yield, Income, Expense } from "@/lib/types";
+import { initialTransactions } from "@/lib/data";
+import { DateRangePicker } from "@/components/date-range-picker";
+import OverviewChart from "@/components/overview-chart";
+import RecentTransactions from "@/components/recent-transactions";
+
+// Schemas
+const yieldSchema = z.object({
+  date: z.date({ required_error: "A date is required." }),
+  crop: z.enum(["Cardamom", "Other"]),
+  quantity: z.coerce.number().min(0.1, "Quantity must be positive."),
+  notes: z.string().optional(),
+});
+
+const incomeSchema = z.object({
+  date: z.date({ required_error: "A date is required." }),
+  product: z.enum(["Cardamom", "Other"]),
+  quantity: z.coerce.number().min(0.1, "Quantity must be positive."),
+  amount: z.coerce.number().min(1, "Amount must be positive."),
+  notes: z.string().optional(),
+});
+
+const expenseSchema = z.object({
+  date: z.date({ required_error: "A date is required." }),
+  category: z.enum(["Purchases", "Labour", "Other Costs"]),
+  amount: z.coerce.number().min(1, "Amount must be positive."),
+  notes: z.string().optional(),
+  purchaseItem: z.enum(["Fertilizer", "Pesticides", "Other"]).optional(),
+  labourTask: z
+    .enum([
+      "Spraying",
+      "Harvesting",
+      "Fertilizer Application",
+      "Planting",
+      "Weeding",
+      "Manure /others",
+    ])
+    .optional(),
+});
+
+export default function FarmFlowPage() {
+  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
+  });
+  const [isDialogOpen, setDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((t) => {
+      if (!dateRange?.from || !dateRange?.to) return true;
+      const transactionDate = new Date(t.date);
+      return (
+        isAfter(transactionDate, addDays(dateRange.from, -1)) &&
+        isBefore(transactionDate, addDays(dateRange.to, 1))
+      );
+    });
+  }, [transactions, dateRange]);
+
+  const { totalYield, totalIncome, totalExpenses, profitLoss } =
+    useMemo(() => {
+      let totalYield = 0;
+      let totalIncome = 0;
+      let totalExpenses = 0;
+
+      for (const t of filteredTransactions) {
+        if (t.type === "yield") {
+          totalYield += t.quantity;
+        } else if (t.type === "income") {
+          totalIncome += t.amount;
+        } else if (t.type === "expense") {
+          totalExpenses += t.amount;
+        }
+      }
+      return {
+        totalYield,
+        totalIncome,
+        totalExpenses,
+        profitLoss: totalIncome - totalExpenses,
+      };
+    }, [filteredTransactions]);
+    
+  const addTransaction = (
+    transaction: Omit<Yield, "id" | "type"> | Omit<Income, "id" | "type"> | Omit<Expense, "id" | "type">,
+    type: 'yield' | 'income' | 'expense'
+  ) => {
+    const newTransaction = {
+      ...transaction,
+      id: crypto.randomUUID(),
+      type,
+    } as Transaction;
+
+    setTransactions((prev) => [newTransaction, ...prev]);
+    toast({
+      title: "Success!",
+      description: `${type.charAt(0).toUpperCase() + type.slice(1)} recorded successfully.`,
+      className: 'bg-primary text-primary-foreground'
+    });
+    setDialogOpen(false);
+  };
+  
+  const currencyFormatter = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  });
+
+  return (
+    <div className="flex min-h-screen w-full flex-col font-body">
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:px-6">
+        <div className="flex items-center gap-2">
+          <Tractor className="h-7 w-7 text-primary" />
+          <h1 className="text-2xl font-bold tracking-tight font-headline">FarmFlow</h1>
+        </div>
+        <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
+          <div className="ml-auto flex-1 sm:flex-initial">
+             <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="w-full sm:w-auto">
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Entry
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[480px]">
+                <DataEntryForms onSubmit={addTransaction} />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+      </header>
+      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <h2 className="text-2xl font-bold tracking-tight">Dashboard</h2>
+            <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => setDateRange({from: addDays(new Date(), -7), to: new Date()})}>Last 7 Days</Button>
+                <Button variant="outline" onClick={() => setDateRange({from: addDays(new Date(), -30), to: new Date()})}>Last 30 Days</Button>
+                <DateRangePicker date={dateRange} setDate={setDateRange} />
+            </div>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
+          <SummaryCard icon={Wheat} title="Total Yield" value={`${totalYield.toFixed(2)} kg`} description="Dry quantity harvested" />
+          <SummaryCard icon={TrendingUp} title="Total Income" value={currencyFormatter.format(totalIncome)} description="From all product sales" />
+          <SummaryCard icon={TrendingDown} title="Total Expenses" value={currencyFormatter.format(totalExpenses)} description="Purchases, labor, and other costs" />
+          <SummaryCard
+            icon={DollarSign}
+            title="Profit / Loss"
+            value={currencyFormatter.format(profitLoss)}
+            description="Income minus expenses"
+            isProfit={profitLoss >= 0}
+          />
+        </div>
+        <div className="grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
+          <Card className="xl:col-span-2">
+            <CardHeader>
+              <CardTitle>Overview</CardTitle>
+              <CardDescription>A visual summary of your income and expenses.</CardDescription>
+            </CardHeader>
+            <CardContent className="pl-2">
+              <OverviewChart data={filteredTransactions} />
+            </CardContent>
+          </Card>
+          <RecentTransactions data={filteredTransactions} />
+        </div>
+      </main>
+    </div>
+  );
 }
+
+const SummaryCard = ({ icon: Icon, title, value, description, isProfit }: { icon: React.ElementType, title: string, value: string, description: string, isProfit?: boolean }) => (
+    <Card>
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardTitle className="text-sm font-medium">{title}</CardTitle>
+      <Icon className="h-4 w-4 text-muted-foreground" />
+    </CardHeader>
+    <CardContent>
+      <div className={cn("text-2xl font-bold", isProfit !== undefined ? (isProfit ? 'text-green-600' : 'text-red-600') : '')}>{value}</div>
+      <p className="text-xs text-muted-foreground">{description}</p>
+    </CardContent>
+  </Card>
+)
+
+const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
+  const yieldForm = useForm<z.infer<typeof yieldSchema>>({
+    resolver: zodResolver(yieldSchema),
+    defaultValues: { crop: 'Cardamom', quantity: 0, notes: "" }
+  });
+  
+  const incomeForm = useForm<z.infer<typeof incomeSchema>>({
+    resolver: zodResolver(incomeSchema),
+    defaultValues: { product: 'Cardamom', quantity: 0, amount: 0, notes: "" }
+  });
+  
+  const expenseForm = useForm<z.infer<typeof expenseSchema>>({
+    resolver: zodResolver(expenseSchema),
+    defaultValues: { category: 'Purchases', amount: 0, notes: "" }
+  });
+
+  const onYieldSubmit = (values: z.infer<typeof yieldSchema>) => {
+    onSubmit(values, 'yield');
+    yieldForm.reset();
+  };
+
+  const onIncomeSubmit = (values: z.infer<typeof incomeSchema>) => {
+    onSubmit(values, 'income');
+    incomeForm.reset();
+  };
+  
+  const onExpenseSubmit = (values: z.infer<typeof expenseSchema>) => {
+    onSubmit(values, 'expense');
+    expenseForm.reset();
+  };
+
+  const expenseCategory = useWatch({ control: expenseForm.control, name: 'category' });
+
+  return (
+    <Tabs defaultValue="income" className="w-full">
+      <DialogHeader>
+        <DialogTitle>Add a New Entry</DialogTitle>
+        <DialogDescription>
+          Select the type of entry you want to add.
+        </DialogDescription>
+      </DialogHeader>
+      <TabsList className="grid w-full grid-cols-3 mt-4">
+        <TabsTrigger value="income"><TrendingUp className="w-4 h-4 mr-1 inline"/>Income</TabsTrigger>
+        <TabsTrigger value="expense"><TrendingDown className="w-4 h-4 mr-1 inline"/>Expense</TabsTrigger>
+        <TabsTrigger value="yield"><Leaf className="w-4 h-4 mr-1 inline"/>Yield</TabsTrigger>
+      </TabsList>
+      <TabsContent value="yield">
+        <Form {...yieldForm}>
+          <form onSubmit={yieldForm.handleSubmit(onYieldSubmit)} className="space-y-4 py-4">
+            <EntryFormFields>
+              <FormDateField control={yieldForm.control} name="date" label="Date of Harvest" />
+              <FormSelectField control={yieldForm.control} name="crop" label="Crop Type" options={['Cardamom', 'Other']} placeholder="Select a crop" />
+              <FormInputField control={yieldForm.control} name="quantity" label="Dry Quantity (kg)" type="number" placeholder="e.g., 12.5" />
+              <FormTextareaField control={yieldForm.control} name="notes" label="Notes" placeholder="Optional notes about the harvest" />
+            </EntryFormFields>
+            <Button type="submit" className="w-full">Add Yield</Button>
+          </form>
+        </Form>
+      </TabsContent>
+      <TabsContent value="income">
+        <Form {...incomeForm}>
+          <form onSubmit={incomeForm.handleSubmit(onIncomeSubmit)} className="space-y-4 py-4">
+            <EntryFormFields>
+              <FormDateField control={incomeForm.control} name="date" label="Date of Sale" />
+              <FormSelectField control={incomeForm.control} name="product" label="Product Sold" options={['Cardamom', 'Other']} placeholder="Select a product" />
+              <FormInputField control={incomeForm.control} name="quantity" label="Quantity Sold (kg)" type="number" placeholder="e.g., 10" />
+              <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+              <FormTextareaField control={incomeForm.control} name="notes" label="Notes" placeholder="Optional notes about the sale" />
+            </EntryFormFields>
+            <Button type="submit" className="w-full">Add Income</Button>
+          </form>
+        </Form>
+      </TabsContent>
+      <TabsContent value="expense">
+        <Form {...expenseForm}>
+          <form onSubmit={expenseForm.handleSubmit(onExpenseSubmit)} className="space-y-4 py-4">
+            <EntryFormFields>
+              <FormDateField control={expenseForm.control} name="date" label="Date of Expense" />
+              <FormSelectField control={expenseForm.control} name="category" label="Expense Category" options={['Purchases', 'Labour', 'Other Costs']} placeholder="Select a category" />
+
+              {expenseCategory === 'Purchases' && (
+                <FormSelectField control={expenseForm.control} name="purchaseItem" label="Item Type" options={['Fertilizer', 'Pesticides', 'Other']} placeholder="Select an item" />
+              )}
+              {expenseCategory === 'Labour' && (
+                <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
+              )}
+              
+              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+              <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
+            </EntryFormFields>
+            <Button type="submit" className="w-full">Add Expense</Button>
+          </form>
+        </Form>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+const EntryFormFields = ({ children }: { children: React.ReactNode }) => (
+  <div className="space-y-4 max-h-[60vh] overflow-y-auto p-1">{children}</div>
+);
+
+const FormInputField = ({ control, name, label, type, placeholder, icon }: any) => (
+  <FormField
+    control={control}
+    name={name}
+    render={({ field }) => (
+      <FormItem>
+        <FormLabel>{label}</FormLabel>
+        <FormControl>
+          <div className="relative">
+            {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2">{icon}</div>}
+            <Input type={type} placeholder={placeholder} {...field} className={cn(icon ? 'pl-9' : '')} />
+          </div>
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    )}
+  />
+);
+
+const FormSelectField = ({ control, name, label, options, placeholder }: any) => (
+  <FormField
+    control={control}
+    name={name}
+    render={({ field }) => (
+      <FormItem>
+        <FormLabel>{label}</FormLabel>
+        <Select onValueChange={field.onChange} defaultValue={field.value}>
+          <FormControl>
+            <SelectTrigger>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+          </FormControl>
+          <SelectContent>
+            {options.map((option: string) => (
+              <SelectItem key={option} value={option}>{option}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FormMessage />
+      </FormItem>
+    )}
+  />
+);
+
+const FormTextareaField = ({ control, name, label, placeholder }: any) => (
+  <FormField
+    control={control}
+    name={name}
+    render={({ field }) => (
+      <FormItem>
+        <FormLabel>{label}</FormLabel>
+        <FormControl>
+          <Textarea placeholder={placeholder} className="resize-none" {...field} />
+        </FormControl>
+        <FormMessage />
+      </FormItem>
+    )}
+  />
+);
+
+const FormDateField = ({ control, name, label }: any) => (
+    <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+            <FormItem className="flex flex-col">
+                <FormLabel>{label}</FormLabel>
+                <DateRangePicker
+                  date={{ from: field.value, to: field.value }}
+                  setDate={(range) => field.onChange(range?.from)}
+                  singleDate={true}
+                />
+                <FormMessage />
+            </FormItem>
+        )}
+    />
+);
