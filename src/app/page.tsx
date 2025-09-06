@@ -337,8 +337,8 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
                 <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
               )}
               
-              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
               <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
+              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Expense</Button>
           </form>
