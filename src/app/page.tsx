@@ -246,7 +246,12 @@ const SummaryCard = ({ icon: Icon, title, value, description, isProfit }: { icon
       <Icon className="h-4 w-4 text-muted-foreground" />
     </CardHeader>
     <CardContent>
-      <div className={cn("text-2xl font-bold", isProfit !== undefined ? (isProfit ? 'text-green-600' : 'text-red-600') : '')}>{value}</div>
+      <div className={cn("text-2xl font-bold flex items-center gap-2", isProfit !== undefined ? (isProfit ? 'text-green-600' : 'text-red-600') : '')}>
+        {isProfit !== undefined && (
+            isProfit ? <TrendingUp className="h-6 w-6" /> : <TrendingDown className="h-6 w-6" />
+        )}
+        {value}
+        </div>
       <p className="text-xs text-muted-foreground">{description}</p>
     </CardContent>
   </Card>
@@ -338,9 +343,8 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
               {expenseCategory === 'Labour' && (
                 <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
               )}
-              
-              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
               <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
+              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Expense</Button>
           </form>
