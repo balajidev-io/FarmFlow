@@ -30,53 +30,49 @@ import { cn } from "@/lib/utils"
 import type { Transaction, Expense, TransactionType } from "@/lib/types"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
-const currencyFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-});
-
-const getTransactionDetails = (transaction: Transaction) => {
-  switch (transaction.type) {
-    case "yield":
-      return {
-        icon: Leaf,
-        title: `Yield: ${transaction.crop}`,
-        value: `${transaction.quantity.toFixed(2)} kg`,
-        badgeVariant: "secondary" as const,
-        badgeText: "Yield",
-      };
-    case "income":
-      return {
-        icon: TrendingUp,
-        title: `Sale: ${transaction.product}`,
-        value: `+${currencyFormatter.format(transaction.amount)}`,
-        valueClass: "text-green-600",
-        badgeVariant: "default" as const,
-        badgeText: "Income",
-      };
-    case "expense":
-      const expense = transaction as Expense;
-      let title = `Expense: ${expense.category}`;
-      if (expense.category === 'Purchases' && expense.purchaseItem) {
-          title = expense.purchaseItem;
-      } else if (expense.category === 'Labour' && expense.labourTask) {
-          title = expense.labourTask;
-      }
-      return {
-        icon: TrendingDown,
-        title,
-        value: `-${currencyFormatter.format(expense.amount)}`,
-        valueClass: "text-red-600",
-        badgeVariant: "destructive" as const,
-        badgeText: "Expense",
-      };
-  }
-};
 
 type FilterType = "all" | TransactionType;
 
-export default function RecentTransactions({ data }: { data: Transaction[] }) {
+export default function RecentTransactions({ data, currencyFormatter }: { data: Transaction[], currencyFormatter: Intl.NumberFormat }) {
   const [filter, setFilter] = React.useState<FilterType>("all");
+
+  const getTransactionDetails = (transaction: Transaction) => {
+    switch (transaction.type) {
+      case "yield":
+        return {
+          icon: Leaf,
+          title: `Yield: ${transaction.crop}`,
+          value: `${transaction.quantity.toFixed(2)} kg`,
+          badgeVariant: "secondary" as const,
+          badgeText: "Yield",
+        };
+      case "income":
+        return {
+          icon: TrendingUp,
+          title: `Sale: ${transaction.product}`,
+          value: `+${currencyFormatter.format(transaction.amount)}`,
+          valueClass: "text-green-600",
+          badgeVariant: "default" as const,
+          badgeText: "Income",
+        };
+      case "expense":
+        const expense = transaction as Expense;
+        let title = `Expense: ${expense.category}`;
+        if (expense.category === 'Purchases' && expense.purchaseItem) {
+            title = expense.purchaseItem;
+        } else if (expense.category === 'Labour' && expense.labourTask) {
+            title = expense.labourTask;
+        }
+        return {
+          icon: TrendingDown,
+          title,
+          value: `-${currencyFormatter.format(expense.amount)}`,
+          valueClass: "text-red-600",
+          badgeVariant: "destructive" as const,
+          badgeText: "Expense",
+        };
+    }
+  };
 
   const filteredData = React.useMemo(() => {
     const sorted = [...data].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

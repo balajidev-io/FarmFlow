@@ -161,6 +161,13 @@ export default function FarmFlowPage() {
       );
     });
   }, [serverTransactions, dateRange]);
+    
+  const currencyFormatter = useMemo(() => new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }), []);
 
   const { totalYield, totalIncome, totalExpenses, profitLoss } =
     useMemo(() => {
@@ -184,13 +191,6 @@ export default function FarmFlowPage() {
         profitLoss: totalIncome - totalExpenses,
       };
     }, [filteredTransactions]);
-    
-  const currencyFormatter = new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
 
   return (
     <div className="flex min-h-screen w-full flex-col font-body">
@@ -209,7 +209,11 @@ export default function FarmFlowPage() {
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[480px]">
-                <DataEntryForms onSubmit={handleAddTransaction} isPending={isPending} />
+                <DataEntryForms 
+                  onSubmit={handleAddTransaction} 
+                  isPending={isPending} 
+                  currencyFormatter={currencyFormatter}
+                />
               </DialogContent>
             </Dialog>
           </div>
@@ -250,10 +254,10 @@ export default function FarmFlowPage() {
               </ToggleGroup>
             </CardHeader>
             <CardContent className="pl-2">
-              <OverviewChart data={filteredTransactions} view={chartView} />
+              <OverviewChart data={filteredTransactions} view={chartView} currencyFormatter={currencyFormatter} />
             </CardContent>
           </Card>
-          <RecentTransactions data={filteredTransactions} />
+          <RecentTransactions data={filteredTransactions} currencyFormatter={currencyFormatter} />
         </div>
       </main>
     </div>
@@ -278,7 +282,7 @@ const SummaryCard = ({ icon: Icon, title, value, description, isProfit }: { icon
   </Card>
 )
 
-const DataEntryForms = ({ onSubmit, isPending }: { onSubmit: Function, isPending?: boolean }) => {
+const DataEntryForms = ({ onSubmit, isPending, currencyFormatter }: { onSubmit: Function, isPending?: boolean, currencyFormatter: Intl.NumberFormat }) => {
   const yieldForm = useForm<z.infer<typeof yieldSchema>>({
     resolver: zodResolver(yieldSchema),
     defaultValues: { crop: 'Cardamom', quantity: 0, notes: "", date: new Date() }
@@ -310,6 +314,7 @@ const DataEntryForms = ({ onSubmit, isPending }: { onSubmit: Function, isPending
   };
 
   const expenseCategory = useWatch({ control: expenseForm.control, name: 'category' });
+  const currencySymbol = currencyFormatter.formatToParts(0).find(p => p.type === 'currency')?.value;
 
   return (
     <Tabs defaultValue="income" className="w-full">
@@ -344,7 +349,7 @@ const DataEntryForms = ({ onSubmit, isPending }: { onSubmit: Function, isPending
               <FormDateField control={incomeForm.control} name="date" label="Date of Sale" />
               <FormSelectField control={incomeForm.control} name="product" label="Product Sold" options={['Cardamom', 'Other']} placeholder="Select a product" />
               <FormInputField control={incomeForm.control} name="quantity" label="Quantity Sold (kg)" type="number" placeholder="e.g., 10" />
-              <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<span className="text-muted-foreground">₹</span>} />
+              <FormInputField control={incomeForm.control} name="amount" label="Amount Received" type="number" placeholder="e.g., 15000" icon={<span className="text-muted-foreground">{currencySymbol}</span>} />
               <FormTextareaField control={incomeForm.control} name="notes" label="Notes" placeholder="Optional notes about the sale" />
             </EntryFormFields>
             <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Adding..." : "Add Income"}</Button>
@@ -368,7 +373,7 @@ const DataEntryForms = ({ onSubmit, isPending }: { onSubmit: Function, isPending
                 </>
               )}
               
-              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
+              <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">{currencySymbol}</span>} />
               <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
             </EntryFormFields>
             <Button type="submit" className="w-full" disabled={isPending}>{isPending ? "Adding..." : "Add Expense"}</Button>

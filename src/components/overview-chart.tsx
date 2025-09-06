@@ -5,20 +5,15 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import { format, eachDayOfInterval, startOfDay } from "date-fns"
 import type { Transaction } from "@/lib/types"
 
-const currencyFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 0,
-});
-
 export type ChartView = "P/L" | "Income" | "Expense";
 
 interface OverviewChartProps {
     data: Transaction[];
     view: ChartView;
+    currencyFormatter: Intl.NumberFormat;
 }
 
-export default function OverviewChart({ data, view }: OverviewChartProps) {
+export default function OverviewChart({ data, view, currencyFormatter }: OverviewChartProps) {
 
   const chartData = useMemo(() => {
     const dataByDate: { [key: string]: { income: number; expenses: number; profit: number } } = {}
@@ -71,6 +66,7 @@ export default function OverviewChart({ data, view }: OverviewChartProps) {
   }
   
   const renderChart = () => {
+      const currencySymbol = currencyFormatter.formatToParts(0).find(p => p.type === 'currency')?.value;
       switch(view) {
           case 'P/L':
               const minMax = chartData.reduce((acc, cur) => {
@@ -101,7 +97,7 @@ export default function OverviewChart({ data, view }: OverviewChartProps) {
                         fontSize={12}
                         tickLine={false}
                         axisLine={false}
-                        tickFormatter={(value) => `₹${Number(value) / 1000}k`}
+                        tickFormatter={(value) => `${currencySymbol}${Number(value) / 1000}k`}
                     />
                     <Tooltip
                         contentStyle={{
@@ -135,7 +131,7 @@ export default function OverviewChart({ data, view }: OverviewChartProps) {
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={(value) => `₹${Number(value) / 1000}k`}
+                    tickFormatter={(value) => `${currencySymbol}${Number(value) / 1000}k`}
                     />
                     <Tooltip
                         contentStyle={{
@@ -163,7 +159,7 @@ export default function OverviewChart({ data, view }: OverviewChartProps) {
                     fontSize={12}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={(value) => `₹${Number(value) / 1000}k`}
+                    tickFormatter={(value) => `${currencySymbol}${Number(value) / 1000}k`}
                     />
                     <Tooltip
                         contentStyle={{
