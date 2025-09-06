@@ -253,17 +253,17 @@ const SummaryCard = ({ icon: Icon, title, value, description, isProfit }: { icon
 const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
   const yieldForm = useForm<z.infer<typeof yieldSchema>>({
     resolver: zodResolver(yieldSchema),
-    defaultValues: { crop: 'Cardamom', quantity: 0, notes: "" }
+    defaultValues: { crop: 'Cardamom', quantity: 0, notes: "", date: new Date() }
   });
   
   const incomeForm = useForm<z.infer<typeof incomeSchema>>({
     resolver: zodResolver(incomeSchema),
-    defaultValues: { product: 'Cardamom', quantity: 0, amount: 0, notes: "" }
+    defaultValues: { product: 'Cardamom', quantity: 0, amount: 0, notes: "", date: new Date() }
   });
   
   const expenseForm = useForm<z.infer<typeof expenseSchema>>({
     resolver: zodResolver(expenseSchema),
-    defaultValues: { category: 'Purchases', amount: 0, notes: "" }
+    defaultValues: { category: 'Purchases', amount: 0, notes: "", date: new Date() }
   });
 
   const onYieldSubmit = (values: z.infer<typeof yieldSchema>) => {
@@ -337,8 +337,8 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
                 <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
               )}
               
-              <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
               <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<DollarSign className="h-4 w-4 text-muted-foreground" />} />
+              <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Expense</Button>
           </form>
@@ -420,7 +420,7 @@ const FormDateField = ({ control, name, label }: any) => (
             <FormItem className="flex flex-col">
                 <FormLabel>{label}</FormLabel>
                 <DateRangePicker
-                  date={{ from: field.value, to: field.value }}
+                  date={field.value ? { from: field.value, to: field.value } : undefined}
                   setDate={(range) => field.onChange(range?.from)}
                   singleDate={true}
                 />

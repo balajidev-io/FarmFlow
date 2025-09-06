@@ -34,8 +34,9 @@ export function DateRangePicker({
             id="date"
             variant={"outline"}
             className={cn(
-              "w-[300px] justify-start text-left font-normal",
-              !date && "text-muted-foreground"
+              "w-full justify-start text-left font-normal",
+              !date && "text-muted-foreground",
+              !date?.from && "text-muted-foreground"
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -57,9 +58,9 @@ export function DateRangePicker({
           <Calendar
             initialFocus
             mode={singleDate ? "single" : "range"}
+            selected={singleDate ? date?.from : date}
+            onSelect={singleDate ? (day) => setDate(day ? { from: day, to: day } : undefined) : setDate}
             defaultMonth={date?.from}
-            selected={date}
-            onSelect={setDate}
             numberOfMonths={singleDate ? 1 : 2}
           />
         </PopoverContent>
