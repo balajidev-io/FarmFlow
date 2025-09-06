@@ -67,6 +67,8 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
 import { cn } from "@/lib/utils";
 import type { Transaction, Yield, Income, Expense } from "@/lib/types";
@@ -94,8 +96,8 @@ const incomeSchema = z.object({
 const expenseSchema = z.object({
   date: z.date({ required_error: "A date is required." }),
   category: z.enum(["Purchases", "Labour", "Other Costs"]),
-  notes: z.string().optional(),
   amount: z.coerce.number().min(1, "Amount must be positive."),
+  notes: z.string().optional(),
   purchaseItem: z.enum(["Fertilizer", "Pesticides", "Other"]).optional(),
   labourTask: z
     .enum([
@@ -213,7 +215,7 @@ export default function FarmFlowPage() {
           <SummaryCard icon={TrendingUp} title="Total Income" value={currencyFormatter.format(totalIncome)} description="From all product sales" />
           <SummaryCard icon={TrendingDown} title="Total Expenses" value={currencyFormatter.format(totalExpenses)} description="Purchases, labor, and other costs" />
           <SummaryCard
-            icon={DollarSign}
+            icon={Banknote}
             title="Profit / Loss"
             value={currencyFormatter.format(profitLoss)}
             description="Income minus expenses"
