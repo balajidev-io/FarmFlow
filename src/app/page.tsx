@@ -100,6 +100,7 @@ const expenseSchema = z.object({
   amount: z.coerce.number().min(1, "Amount must be positive."),
   notes: z.string().optional(),
   purchaseItem: z.enum(["Fertilizer", "Pesticides", "Other"]).optional(),
+  labourCount: z.coerce.number().min(1, "At least one labourer is required.").optional(),
   labourTask: z
     .enum([
       "Spraying",
@@ -350,10 +351,14 @@ const DataEntryForms = ({ onSubmit }: { onSubmit: Function }) => {
                 <FormSelectField control={expenseForm.control} name="purchaseItem" label="Item Type" options={['Fertilizer', 'Pesticides', 'Other']} placeholder="Select an item" />
               )}
               {expenseCategory === 'Labour' && (
-                <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
+                <>
+                  <FormInputField control={expenseForm.control} name="labourCount" label="Labour Count" type="number" placeholder="e.g., 5" icon={<Users className="text-muted-foreground" />} />
+                  <FormSelectField control={expenseForm.control} name="labourTask" label="Task Type" options={['Spraying', 'Harvesting', 'Fertilizer Application', 'Planting', 'Weeding', 'Manure /others']} placeholder="Select a task" />
+                </>
               )}
-              <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
+              
               <FormInputField control={expenseForm.control} name="amount" label="Amount Spent" type="number" placeholder="e.g., 500" icon={<span className="text-muted-foreground">₹</span>} />
+              <FormTextareaField control={expenseForm.control} name="notes" label="Notes" placeholder="Optional notes about the expense" />
             </EntryFormFields>
             <Button type="submit" className="w-full">Add Expense</Button>
           </form>

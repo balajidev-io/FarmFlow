@@ -31,5 +31,6 @@ export interface Expense extends BaseTransaction {
   category: ExpenseCategory;
   purchaseItem?: PurchaseItem;
   labourTask?: LabourTask;
+  labourCount?: number;
   amount: number;
 }
