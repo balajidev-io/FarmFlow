@@ -74,8 +74,9 @@ import { cn } from "@/lib/utils";
 import type { Transaction, Yield, Income, Expense } from "@/lib/types";
 import { initialTransactions } from "@/lib/data";
 import { DateRangePicker } from "@/components/date-range-picker";
-import OverviewChart from "@/components/overview-chart";
+import OverviewChart, { type ChartView } from "@/components/overview-chart";
 import RecentTransactions from "@/components/recent-transactions";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 // Schemas
 const yieldSchema = z.object({
@@ -118,6 +119,7 @@ export default function FarmFlowPage() {
     to: endOfMonth(new Date()),
   });
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const [chartView, setChartView] = useState<ChartView>("P/L");
   const { toast } = useToast();
 
   const filteredTransactions = useMemo(() => {
@@ -224,12 +226,19 @@ export default function FarmFlowPage() {
         </div>
         <div className="grid gap-4 md:gap-8 lg:grid-cols-2 xl:grid-cols-3">
           <Card className="xl:col-span-2">
-            <CardHeader>
-              <CardTitle>Overview</CardTitle>
-              <CardDescription>A visual summary of your income and expenses.</CardDescription>
+            <CardHeader className="flex-row items-center justify-between">
+              <div>
+                <CardTitle>Overview</CardTitle>
+                <CardDescription>A visual summary of your income and expenses.</CardDescription>
+              </div>
+              <ToggleGroup type="single" value={chartView} onValueChange={(value) => value && setChartView(value as ChartView)} size="sm">
+                  <ToggleGroupItem value="P/L">P/L</ToggleGroupItem>
+                  <ToggleGroupItem value="Income">Income</ToggleGroupItem>
+                  <ToggleGroupItem value="Expense">Expense</ToggleGroupItem>
+              </ToggleGroup>
             </CardHeader>
             <CardContent className="pl-2">
-              <OverviewChart data={filteredTransactions} />
+              <OverviewChart data={filteredTransactions} view={chartView} />
             </CardContent>
           </Card>
           <RecentTransactions data={filteredTransactions} />
