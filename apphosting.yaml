@@ -5,3 +5,11 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+
+# Specifies the commands to build and start your application.
+build:
+  # The command to build your application.
+  run: npm run build
+start:
+  # The command to start your application.
+  run: npm start
